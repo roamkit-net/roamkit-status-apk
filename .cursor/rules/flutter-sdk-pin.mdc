@@ -1,0 +1,14 @@
+---
+description: Use the pinned Flutter SDK; never regenerate Android with 3.47
+alwaysApply: true
+---
+
+# Flutter SDK pin
+
+`.flutter-version` is the only allowed Flutter SDK for this repo (currently **3.32.7**).
+
+- CI analyze/test, `assemble-debug`, and **Release APK** must read that file. Do not hardcode another version in workflows.
+- Local `flutter` / `flutter run` / `flutter build` must be 3.32.7 (`/home/avrca/sdk/flutter`), not 3.47 (`/home/avrca/flutter`).
+- Do not run `flutter create` or accept AGP 9.x / Gradle 9.x / Kotlin 2.4 from a newer template. Locked Android set: AGP **8.7.3**, Gradle **8.12**, Kotlin **2.1.0**, `compileSdk 36`, NDK **27.0.12077973**, `minSdk >= 23`.
+- `flutter test` already fails if those pins drift. Do not weaken `test/flutter_pin_test.dart` to silence a newer SDK.
+- Changing the pin is an explicit PR: update `.flutter-version` and the Android set together, then wait for `assemble-debug` on the PR before promoting to `main`.
