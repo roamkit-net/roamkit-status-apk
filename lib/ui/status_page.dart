@@ -10,6 +10,7 @@ import '../status/status_chrome.dart';
 import '../status/usage_bar_view.dart';
 import '../storage/matching_id_store.dart';
 import 'coverage_page.dart';
+import 'esim_list_page.dart';
 import 'home_card.dart';
 import 'home_error_banner.dart';
 import 'home_expiry_card.dart';
@@ -21,11 +22,6 @@ import 'home_usage_ring.dart';
 
 const enterDifferentMatchingIdLabel = 'Unesi drugi Matching ID';
 const retryStatusLabel = 'Pokušaj ponovno';
-const changeEsimTitle = 'Promijeni eSIM';
-const changeEsimBody =
-    'Želite li promijeniti eSIM? Trenutačni Matching ID bit će uklonjen s ovog uređaja.';
-const changeEsimCancelLabel = 'Odustani';
-const changeEsimConfirmLabel = 'Promijeni';
 
 class StatusPage extends StatefulWidget {
   const StatusPage({
@@ -33,7 +29,7 @@ class StatusPage extends StatefulWidget {
     required this.matchingId,
     required this.client,
     required this.store,
-    required this.onChangeEsim,
+    required this.onOpenEsimList,
     required this.onEnterDifferentMatchingId,
     this.now,
   });
@@ -41,7 +37,7 @@ class StatusPage extends StatefulWidget {
   final String matchingId;
   final PublicStatusClient client;
   final MatchingIdStore store;
-  final VoidCallback onChangeEsim;
+  final VoidCallback onOpenEsimList;
   final VoidCallback onEnterDifferentMatchingId;
   final DateTime Function()? now;
 
@@ -78,6 +74,7 @@ class _StatusPageState extends State<StatusPage> {
   }
 
   Future<void> _reloadBody() async {
+    final generation = widget.store.generation;
     setState(() {
       _loading = true;
       _error = null;
@@ -87,7 +84,12 @@ class _StatusPageState extends State<StatusPage> {
       if (!mounted) {
         return;
       }
-      await widget.store.write(widget.matchingId);
+      await widget.store.applyFetchSuccess(
+        matchingId: widget.matchingId,
+        generation: generation,
+        iccid: snapshot.esim.iccid,
+        planTitle: snapshot.plan?.title,
+      );
       if (!mounted) {
         return;
       }
@@ -136,48 +138,12 @@ class _StatusPageState extends State<StatusPage> {
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CoveragePage(coverage: coverage),
-      ),
+      MaterialPageRoute<void>(builder: (_) => CoveragePage(coverage: coverage)),
     );
   }
 
-  Future<void> _enterDifferentMatchingId() async {
-    await widget.store.clear();
-    if (!mounted) {
-      return;
-    }
+  void _enterDifferentMatchingId() {
     widget.onEnterDifferentMatchingId();
-  }
-
-  Future<void> _confirmChangeEsim() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text(changeEsimTitle),
-          content: const Text(changeEsimBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(changeEsimCancelLabel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(changeEsimConfirmLabel),
-            ),
-          ],
-        );
-      },
-    );
-    if (confirmed != true || !mounted) {
-      return;
-    }
-    await widget.store.clear();
-    if (!mounted) {
-      return;
-    }
-    widget.onChangeEsim();
   }
 
   String get _bannerActionLabel {
@@ -202,7 +168,8 @@ class _StatusPageState extends State<StatusPage> {
       dataRemaining: status?.usage?.dataRemaining,
       dataUsed: status?.usage?.dataUsed,
     );
-    final showRing = chrome != null &&
+    final showRing =
+        chrome != null &&
         (chrome.kind == StatusKind.active ||
             (chrome.kind == StatusKind.inactive &&
                 bar.kind != UsageBarKind.unavailable));
@@ -227,8 +194,8 @@ class _StatusPageState extends State<StatusPage> {
         title: const Text('RoamKit Status'),
         actions: [
           IconButton(
-            tooltip: changeEsimTitle,
-            onPressed: _confirmChangeEsim,
+            tooltip: esimListTitle,
+            onPressed: widget.onOpenEsimList,
             icon: const Icon(Icons.swap_horiz),
           ),
           IconButton(

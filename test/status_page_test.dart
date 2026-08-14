@@ -4,9 +4,11 @@ import 'package:roamkit_status/api/public_status.dart';
 import 'package:roamkit_status/api/public_status_client.dart';
 import 'package:roamkit_status/api/public_status_errors.dart';
 import 'package:roamkit_status/storage/matching_id_store.dart';
+import 'package:roamkit_status/ui/esim_list_page.dart';
 import 'package:roamkit_status/ui/status_page.dart';
 
 const _fullIccid = '89445012345678901234';
+const _matchingId = 'TN2026060518450826EE68B1';
 
 class _FakeClient implements PublicStatusClient {
   _FakeClient(this._result);
@@ -23,9 +25,9 @@ class _FakeClient implements PublicStatusClient {
   }
 }
 
-PublicEsimStatus _snapshot({Object? packages}) {
+PublicEsimStatus _snapshot({Object? packages, String iccid = _fullIccid}) {
   return PublicEsimStatus(
-    esim: const PublicEsim(iccid: _fullIccid, status: 'in_use'),
+    esim: PublicEsim(iccid: iccid, status: 'in_use'),
     usage: PublicUsage(
       dataRemaining: '1200 MB',
       dataUsed: '800 MB',
@@ -48,16 +50,16 @@ Future<void> _pumpStatus(
   WidgetTester tester, {
   required Object result,
   required MatchingIdStore store,
-  VoidCallback? onChangeEsim,
+  VoidCallback? onOpenEsimList,
   VoidCallback? onEnterDifferentMatchingId,
 }) {
   return tester.pumpWidget(
     MaterialApp(
       home: StatusPage(
-        matchingId: 'TN2026060518450826EE68B1',
+        matchingId: _matchingId,
         client: _FakeClient(result),
         store: store,
-        onChangeEsim: onChangeEsim ?? () {},
+        onOpenEsimList: onOpenEsimList ?? () {},
         onEnterDifferentMatchingId: onEnterDifferentMatchingId ?? () {},
         now: () => DateTime.utc(2026, 8, 14),
       ),
@@ -71,15 +73,18 @@ void main() {
     await _pumpStatus(tester, result: _snapshot(packages: null), store: store);
     await tester.pumpAndSettle();
 
-    expect(await store.read(), 'TN2026060518450826EE68B1');
+    expect(await store.read(), _matchingId);
     expect(find.text('Europe 5GB'), findsOneWidget);
     expect(find.text('Auto top-up on'), findsOneWidget);
     expect(find.text(_fullIccid), findsOneWidget);
     expect(find.text('Usage not synced'), findsNothing);
-    expect(find.widgetWithText(TextButton, changeEsimTitle), findsNothing);
+    expect(find.widgetWithText(TextButton, esimListTitle), findsNothing);
+    expect(find.text('Promijeni eSIM'), findsNothing);
   });
 
-  testWidgets('missing usage cache is not treated as not found', (tester) async {
+  testWidgets('missing usage cache is not treated as not found', (
+    tester,
+  ) async {
     final store = MemoryMatchingIdStore();
     final snapshot = PublicEsimStatus(
       esim: const PublicEsim(iccid: _fullIccid, status: 'activated'),
@@ -114,17 +119,15 @@ void main() {
     expect(find.text('Retry'), findsNothing);
   });
 
-  testWidgets('not-found CTA clears storage without a confirm dialog', (
-    tester,
-  ) async {
-    final store = MemoryMatchingIdStore();
+  testWidgets('not-found CTA leaves the saved list unchanged', (tester) async {
+    final store = MemoryMatchingIdStore('TNKEEP01');
     var enteredDifferent = false;
-    var changed = false;
+    var openedList = false;
     await _pumpStatus(
       tester,
       result: const MatchingIdNotFoundException(),
       store: store,
-      onChangeEsim: () => changed = true,
+      onOpenEsimList: () => openedList = true,
       onEnterDifferentMatchingId: () => enteredDifferent = true,
     );
     await tester.pumpAndSettle();
@@ -132,55 +135,42 @@ void main() {
     await tester.tap(find.text(enterDifferentMatchingIdLabel));
     await tester.pumpAndSettle();
 
-    expect(find.text(changeEsimBody), findsNothing);
-    expect(await store.read(), isNull);
+    expect(find.text('Promijeni eSIM'), findsNothing);
+    expect(await store.read(), 'TNKEEP01');
     expect(enteredDifferent, isTrue);
-    expect(changed, isFalse);
+    expect(openedList, isFalse);
   });
 
   testWidgets('network error retries with Pokušaj ponovno', (tester) async {
     final store = MemoryMatchingIdStore();
-    await _pumpStatus(
-      tester,
-      result: const NetworkException(),
-      store: store,
-    );
+    await _pumpStatus(tester, result: const NetworkException(), store: store);
     await tester.pumpAndSettle();
 
     expect(find.text(retryStatusLabel), findsOneWidget);
     expect(find.text(enterDifferentMatchingIdLabel), findsNothing);
   });
 
-  testWidgets('AppBar swap confirms before clearing storage', (tester) async {
+  testWidgets('AppBar swap opens the list without clearing storage', (
+    tester,
+  ) async {
     final store = MemoryMatchingIdStore();
-    var changed = false;
+    var opened = false;
     await _pumpStatus(
       tester,
       result: _snapshot(),
       store: store,
-      onChangeEsim: () => changed = true,
+      onOpenEsimList: () => opened = true,
     );
     await tester.pumpAndSettle();
     expect(await store.read(), isNotNull);
-    expect(find.widgetWithText(TextButton, changeEsimTitle), findsNothing);
+    expect(find.widgetWithText(TextButton, esimListTitle), findsNothing);
 
-    await tester.tap(find.byTooltip(changeEsimTitle));
+    await tester.tap(find.byTooltip(esimListTitle));
     await tester.pumpAndSettle();
-    expect(find.text(changeEsimBody), findsOneWidget);
+    expect(find.text(deleteEsimBody), findsNothing);
+    expect(find.text('Promijeni eSIM'), findsNothing);
     expect(await store.read(), isNotNull);
-    expect(changed, isFalse);
-
-    await tester.tap(find.text(changeEsimCancelLabel));
-    await tester.pumpAndSettle();
-    expect(await store.read(), isNotNull);
-    expect(changed, isFalse);
+    expect(opened, isTrue);
     expect(find.text('Europe 5GB'), findsOneWidget);
-
-    await tester.tap(find.byTooltip(changeEsimTitle));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(changeEsimConfirmLabel));
-    await tester.pumpAndSettle();
-    expect(await store.read(), isNull);
-    expect(changed, isTrue);
   });
 }
