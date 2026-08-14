@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../matching_id/matching_id.dart';
@@ -14,7 +16,7 @@ class EntryPage extends StatefulWidget {
     this.openScanner,
   });
 
-  final ValueChanged<String> onContinue;
+  final FutureOr<String?> Function(String matchingId) onContinue;
   final String? initialMatchingId;
   final CameraPermissionCheck requestCamera;
   final Future<String?> Function(BuildContext context)? openScanner;
@@ -48,7 +50,7 @@ class _EntryPageState extends State<EntryPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final normalized = normalizeMatchingId(_controller.text);
     if (normalized == null) {
       setState(() {
@@ -60,7 +62,16 @@ class _EntryPageState extends State<EntryPage> {
       _error = null;
       _submitting = true;
     });
-    widget.onContinue(normalized);
+    final error = await Future<String?>.sync(
+      () => widget.onContinue(normalized),
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _submitting = false;
+      _error = error;
+    });
   }
 
   Future<void> _scan() async {
