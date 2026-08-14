@@ -28,3 +28,20 @@ API base defaults to staging. Override with:
 ```bash
 flutter run --dart-define=ROAMKIT_API_BASE_URL=https://api.staging.roamkit.net
 ```
+
+### Signed production APK
+
+Every push to `main` runs **Release APK**: signed `--release` against
+`https://api.roamkit.net` (never mock). Sideload:
+
+https://github.com/roamkit-net/roamkit-status-apk/releases/latest/download/roamkit-status.apk
+
+Repo secrets (not in git): `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEYSTORE_ALIAS`.
+
+Local signed release: copy `android/key.properties.example` →
+`android/key.properties`, then:
+
+```bash
+flutter build apk --release --dart-define=ROAMKIT_API_BASE_URL=https://api.roamkit.net
+```
