@@ -1,0 +1,17 @@
+---
+description: Production promote must publish a signed Status APK
+alwaysApply: true
+---
+
+# Signed production APK
+
+When `roamkit-status-apk` is promoted to `main` (production):
+
+- `Release APK` must run on push to `main` (and `workflow_dispatch`).
+- Build is `--release` with `ROAMKIT_API_BASE_URL=https://api.roamkit.net`.
+- Never enable `ROAMKIT_STATUS_MOCK` on a production / sideload build.
+- Signing uses repo secrets `ANDROID_KEYSTORE_*`. Do not commit `key.properties` or `.jks`.
+- Publish GitHub Release asset `roamkit-status.apk`. Sideload URL:
+  `https://github.com/roamkit-net/roamkit-status-apk/releases/latest/download/roamkit-status.apk`
+- Do not treat a `develop` debug / `flutter run` build as the production APK.
+- After a production promote, wait for `Release APK` and return that download URL.
