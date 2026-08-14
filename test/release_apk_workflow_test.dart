@@ -13,4 +13,13 @@ void main() {
     expect(yaml, isNot(contains('ROAMKIT_STATUS_MOCK')));
     expect(yaml, isNot(contains('api.staging')));
   });
+
+  test('Android Gradle matches Flutter 3.32.7 CI', () {
+    final settings = File('android/settings.gradle.kts').readAsStringSync();
+    final wrapper =
+        File('android/gradle/wrapper/gradle-wrapper.properties').readAsStringSync();
+    expect(settings, contains('8.7.3'));
+    expect(settings, isNot(contains('9.1.0')));
+    expect(wrapper, contains('gradle-8.12'));
+  });
 }
