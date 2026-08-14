@@ -1,12 +1,9 @@
+# Reusable CI for Flutter. SDK version is `.flutter-version` only.
+
 name: CI Flutter
 
 on:
   workflow_call:
-    inputs:
-      flutter-version:
-        required: false
-        type: string
-        default: "3.32.7"
 
 jobs:
   analyze-and-test:
@@ -19,9 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read Flutter pin
+        id: flutter
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < .flutter-version)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ inputs.flutter-version }}
+          flutter-version: ${{ steps.flutter.outputs.version }}
           channel: stable
           cache: true
 
@@ -33,3 +38,41 @@ jobs:
 
       - name: Test
         run: flutter test
+
+  assemble-debug:
+    needs: analyze-and-test
+    runs-on:
+      - self-hosted
+      - linux
+      - x64
+      - roamkit
+      - default
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read Flutter pin
+        id: flutter
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < .flutter-version)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Assemble debug APK
+        run: flutter build apk --debug
