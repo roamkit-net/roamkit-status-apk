@@ -5,6 +5,7 @@ import 'api/public_status_client.dart';
 import 'config/app_config.dart';
 import 'storage/matching_id_store.dart';
 import 'ui/entry_page.dart';
+import 'ui/esim_list_page.dart';
 import 'ui/home_tokens.dart';
 import 'ui/status_page.dart';
 
@@ -21,11 +22,7 @@ void main() {
 }
 
 class RoamKitStatusApp extends StatelessWidget {
-  const RoamKitStatusApp({
-    super.key,
-    required this.store,
-    this.client,
-  });
+  const RoamKitStatusApp({super.key, required this.store, this.client});
 
   final MatchingIdStore store;
   final PublicStatusClient? client;
@@ -81,23 +78,46 @@ class _RootState extends State<_Root> {
     });
   }
 
-  Future<void> _onContinue(String matchingId) async {
+  Future<String?> _onContinue(String matchingId) async {
+    if (!await widget.store.canAdd(matchingId)) {
+      return esimListFullMessage;
+    }
+    widget.store.bumpGeneration();
     setState(() {
       _matchingId = matchingId;
       _entryDraft = matchingId;
     });
-  }
-
-  void _onChangeEsim() {
-    setState(() {
-      _matchingId = null;
-      _entryDraft = null;
-    });
+    return null;
   }
 
   void _onEnterDifferentMatchingId() {
     setState(() {
       _matchingId = null;
+    });
+  }
+
+  Future<void> _openEsimList() async {
+    final result = await Navigator.of(context).push<EsimListPop>(
+      MaterialPageRoute<EsimListPop>(
+        builder: (_) => EsimListPage(store: widget.store),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (result?.pendingMatchingId != null) {
+      await _onContinue(result!.pendingMatchingId!);
+      return;
+    }
+    final active = await widget.store.read();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _matchingId = active;
+      if (active == null) {
+        _entryDraft = null;
+      }
     });
   }
 
@@ -111,16 +131,14 @@ class _RootState extends State<_Root> {
     }
     final matchingId = _matchingId;
     if (matchingId == null) {
-      return EntryPage(
-        initialMatchingId: _entryDraft,
-        onContinue: _onContinue,
-      );
+      return EntryPage(initialMatchingId: _entryDraft, onContinue: _onContinue);
     }
     return StatusPage(
+      key: ValueKey<String>(matchingId),
       matchingId: matchingId,
       client: widget.client,
       store: widget.store,
-      onChangeEsim: _onChangeEsim,
+      onOpenEsimList: _openEsimList,
       onEnterDifferentMatchingId: _onEnterDifferentMatchingId,
     );
   }

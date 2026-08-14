@@ -13,7 +13,10 @@ void main() {
         home: EntryPage(
           requestCamera: () async => true,
           openScanner: (_) async => 'TN2026060518450826EE68B1',
-          onContinue: (value) => continued = value,
+          onContinue: (value) {
+            continued = value;
+            return null;
+          },
         ),
       ),
     );
@@ -39,7 +42,7 @@ void main() {
         home: EntryPage(
           requestCamera: () async => true,
           openScanner: (_) async => null,
-          onContinue: (_) {},
+          onContinue: (_) => null,
         ),
       ),
     );
@@ -59,7 +62,10 @@ void main() {
         home: EntryPage(
           requestCamera: () async => false,
           openScanner: (_) async => fail('scanner must not open'),
-          onContinue: (value) => continued = value,
+          onContinue: (value) {
+            continued = value;
+            return null;
+          },
         ),
       ),
     );
@@ -85,10 +91,7 @@ void main() {
   testWidgets('initial Matching ID stays in the field', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: EntryPage(
-          initialMatchingId: 'TNKEEPME',
-          onContinue: (_) {},
-        ),
+        home: EntryPage(initialMatchingId: 'TNKEEPME', onContinue: (_) => null),
       ),
     );
 
