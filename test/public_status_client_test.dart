@@ -19,7 +19,7 @@ void main() {
         body = jsonDecode(request.body) as Map<String, dynamic>;
         return http.Response(
           jsonEncode({
-            'esim': {'iccid': '894450••••••1234', 'status': 'in_use'},
+            'esim': {'iccid': '89445012345678901234', 'status': 'in_use'},
             'usage': null,
             'auto_topup': {'enabled': false},
             'plan': null,
@@ -37,7 +37,7 @@ void main() {
     expect(body, {'matching_id': matchingId});
     expect(snapshot.packages, isNull);
     expect(snapshot.usage, isNull);
-    expect(snapshot.esim.iccid, '894450••••••1234');
+    expect(snapshot.esim.iccid, '89445012345678901234');
   });
 
   test('404 maps to Matching ID not found without echoing the id', () async {

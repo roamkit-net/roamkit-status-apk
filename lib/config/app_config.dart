@@ -7,4 +7,7 @@ abstract final class AppConfig {
     'ROAMKIT_API_BASE_URL',
     defaultValue: 'https://api.staging.roamkit.net',
   );
+
+  /// Local preview only. Never enable in a store build.
+  static const mockEnabled = bool.fromEnvironment('ROAMKIT_STATUS_MOCK');
 }

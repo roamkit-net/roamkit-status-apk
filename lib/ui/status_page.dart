@@ -19,6 +19,14 @@ import 'home_skeleton.dart';
 import 'home_tokens.dart';
 import 'home_usage_ring.dart';
 
+const enterDifferentMatchingIdLabel = 'Unesi drugi Matching ID';
+const retryStatusLabel = 'Pokušaj ponovno';
+const changeEsimTitle = 'Promijeni eSIM';
+const changeEsimBody =
+    'Želite li promijeniti eSIM? Trenutačni Matching ID bit će uklonjen s ovog uređaja.';
+const changeEsimCancelLabel = 'Odustani';
+const changeEsimConfirmLabel = 'Promijeni';
+
 class StatusPage extends StatefulWidget {
   const StatusPage({
     super.key,
@@ -26,6 +34,7 @@ class StatusPage extends StatefulWidget {
     required this.client,
     required this.store,
     required this.onChangeEsim,
+    required this.onEnterDifferentMatchingId,
     this.now,
   });
 
@@ -33,6 +42,7 @@ class StatusPage extends StatefulWidget {
   final PublicStatusClient client;
   final MatchingIdStore store;
   final VoidCallback onChangeEsim;
+  final VoidCallback onEnterDifferentMatchingId;
   final DateTime Function()? now;
 
   @override
@@ -132,12 +142,54 @@ class _StatusPageState extends State<StatusPage> {
     );
   }
 
-  Future<void> _changeEsim() async {
+  Future<void> _enterDifferentMatchingId() async {
+    await widget.store.clear();
+    if (!mounted) {
+      return;
+    }
+    widget.onEnterDifferentMatchingId();
+  }
+
+  Future<void> _confirmChangeEsim() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text(changeEsimTitle),
+          content: const Text(changeEsimBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text(changeEsimCancelLabel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text(changeEsimConfirmLabel),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
     await widget.store.clear();
     if (!mounted) {
       return;
     }
     widget.onChangeEsim();
+  }
+
+  String get _bannerActionLabel {
+    return _error is MatchingIdNotFoundException
+        ? enterDifferentMatchingIdLabel
+        : retryStatusLabel;
+  }
+
+  VoidCallback get _bannerAction {
+    return _error is MatchingIdNotFoundException
+        ? _enterDifferentMatchingId
+        : _reload;
   }
 
   @override
@@ -175,8 +227,8 @@ class _StatusPageState extends State<StatusPage> {
         title: const Text('RoamKit Status'),
         actions: [
           IconButton(
-            tooltip: 'Promijeni eSIM',
-            onPressed: _changeEsim,
+            tooltip: changeEsimTitle,
+            onPressed: _confirmChangeEsim,
             icon: const Icon(Icons.swap_horiz),
           ),
           IconButton(
@@ -206,7 +258,8 @@ class _StatusPageState extends State<StatusPage> {
                 else if (_error != null && status == null)
                   HomeErrorBanner(
                     message: _error!.message,
-                    onRetry: _reload,
+                    actionLabel: _bannerActionLabel,
+                    onAction: _bannerAction,
                   )
                 else if (status != null && chrome != null) ...[
                   _HeroCard(
@@ -223,7 +276,8 @@ class _StatusPageState extends State<StatusPage> {
                     const SizedBox(height: HomeTokens.cardGap),
                     HomeErrorBanner(
                       message: _error!.message,
-                      onRetry: _reload,
+                      actionLabel: _bannerActionLabel,
+                      onAction: _bannerAction,
                     ),
                   ],
                   const SizedBox(height: HomeTokens.cardGap),
@@ -253,14 +307,6 @@ class _StatusPageState extends State<StatusPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: _changeEsim,
-                    child: const Text(
-                      'Promijeni eSIM',
-                      style: TextStyle(color: HomeTokens.secondaryText),
-                    ),
-                  ),
                 ],
                 if (updated != null) ...[
                   const SizedBox(height: 12),

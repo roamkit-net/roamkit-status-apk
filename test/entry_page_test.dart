@@ -81,4 +81,20 @@ void main() {
   test('invalid QR copy is locked', () {
     expect(invalidQrMessage, 'Ovo nije valjani eSIM QR kod');
   });
+
+  testWidgets('initial Matching ID stays in the field', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EntryPage(
+          initialMatchingId: 'TNKEEPME',
+          onContinue: (_) {},
+        ),
+      ),
+    );
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      'TNKEEPME',
+    );
+  });
 }

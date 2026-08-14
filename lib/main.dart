@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'api/mock_public_status_client.dart';
 import 'api/public_status_client.dart';
+import 'config/app_config.dart';
 import 'storage/matching_id_store.dart';
 import 'ui/entry_page.dart';
 import 'ui/home_tokens.dart';
@@ -8,7 +10,14 @@ import 'ui/status_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(RoamKitStatusApp(store: SecureMatchingIdStore()));
+  runApp(
+    RoamKitStatusApp(
+      store: SecureMatchingIdStore(),
+      client: AppConfig.mockEnabled
+          ? const MockPublicStatusClient()
+          : HttpPublicStatusClient(),
+    ),
+  );
 }
 
 class RoamKitStatusApp extends StatelessWidget {
@@ -51,6 +60,7 @@ class _Root extends StatefulWidget {
 
 class _RootState extends State<_Root> {
   String? _matchingId;
+  String? _entryDraft;
   bool _ready = false;
 
   @override
@@ -66,6 +76,7 @@ class _RootState extends State<_Root> {
     }
     setState(() {
       _matchingId = stored;
+      _entryDraft = stored;
       _ready = true;
     });
   }
@@ -73,10 +84,18 @@ class _RootState extends State<_Root> {
   Future<void> _onContinue(String matchingId) async {
     setState(() {
       _matchingId = matchingId;
+      _entryDraft = matchingId;
     });
   }
 
   void _onChangeEsim() {
+    setState(() {
+      _matchingId = null;
+      _entryDraft = null;
+    });
+  }
+
+  void _onEnterDifferentMatchingId() {
     setState(() {
       _matchingId = null;
     });
@@ -92,13 +111,17 @@ class _RootState extends State<_Root> {
     }
     final matchingId = _matchingId;
     if (matchingId == null) {
-      return EntryPage(onContinue: _onContinue);
+      return EntryPage(
+        initialMatchingId: _entryDraft,
+        onContinue: _onContinue,
+      );
     }
     return StatusPage(
       matchingId: matchingId,
       client: widget.client,
       store: widget.store,
       onChangeEsim: _onChangeEsim,
+      onEnterDifferentMatchingId: _onEnterDifferentMatchingId,
     );
   }
 }

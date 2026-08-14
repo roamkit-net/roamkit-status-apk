@@ -9,11 +9,13 @@ class EntryPage extends StatefulWidget {
   const EntryPage({
     super.key,
     required this.onContinue,
+    this.initialMatchingId,
     this.requestCamera = requestCameraPermission,
     this.openScanner,
   });
 
   final ValueChanged<String> onContinue;
+  final String? initialMatchingId;
   final CameraPermissionCheck requestCamera;
   final Future<String?> Function(BuildContext context)? openScanner;
 
@@ -22,9 +24,23 @@ class EntryPage extends StatefulWidget {
 }
 
 class _EntryPageState extends State<EntryPage> {
-  final _controller = TextEditingController();
+  late final TextEditingController _controller;
   String? _error;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialMatchingId ?? '');
+  }
+
+  @override
+  void didUpdateWidget(EntryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialMatchingId != oldWidget.initialMatchingId) {
+      _controller.text = widget.initialMatchingId ?? '';
+    }
+  }
 
   @override
   void dispose() {
