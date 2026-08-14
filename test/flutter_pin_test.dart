@@ -35,5 +35,7 @@ void main() {
     expect(app, contains('compileSdk = 36'));
     expect(app, contains('ndkVersion = "27.0.12077973"'));
     expect(app, contains('minSdk = maxOf(flutter.minSdkVersion, 23)'));
+    expect(app, contains('ROAMKIT_REQUIRE_RELEASE_SIGNING'));
+    expect(app, isNot(contains('System.getenv("CI")')));
   });
 }
