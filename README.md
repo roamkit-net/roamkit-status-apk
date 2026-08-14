@@ -17,6 +17,10 @@ cached snapshot (usage, expiry, plan, coverage, auto top-up).
 - Camera is used only while the scanner is open.
 - `packages` from the API may be `null`; the plan card is the reliable display.
 
+Flutter SDK is pinned in `.flutter-version` (**3.32.7**). Use that SDK for
+`pub get`, analyze, test, and APK builds. Do not regenerate `android/` with
+another Flutter (AGP 9 / Gradle 9 breaks CI).
+
 ```bash
 flutter pub get
 flutter analyze --fatal-infos

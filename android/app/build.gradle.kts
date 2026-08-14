@@ -71,8 +71,7 @@ android {
             val releaseSigning = signingConfigs.getByName("release")
             val hasReleaseSigning = releaseSigning.storeFile != null
             val requireSigning =
-                System.getenv("CI") == "true" ||
-                    System.getenv("ROAMKIT_REQUIRE_RELEASE_SIGNING") == "true"
+                System.getenv("ROAMKIT_REQUIRE_RELEASE_SIGNING") == "true"
             if (requireSigning && !hasReleaseSigning) {
                 throw GradleException(
                     "Release signing required but KEYSTORE_* / key.properties missing",
